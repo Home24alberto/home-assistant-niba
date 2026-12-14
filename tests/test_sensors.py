@@ -28,7 +28,9 @@ def test_sensor_setup_preserves_energy_ids_and_adds_separate_totals(monkeypatch)
     co=SimpleNamespace(entry=SimpleNamespace(entry_id='one'),data={
         'calculated_invoice':{'estado':'calculado_provisional','acumulado':{'energia_eur':3.0,'total_eur':9.0},
                               'prevision':{'energia_eur':6.0,'total_eur':18.0}},
-        'consumption_api':{'consumption_amount':82.8,'estimated_consumption_amount':116.29}})
+        'consumption_api':{'consumption_amount':82.8,'estimated_consumption_amount':116.29,
+                           'date_last_data':'2026-12-13'},
+        'daily_diagnostics':{'hasta_fecha':'2026-12-09'}})
     entities=[]
     asyncio.run(sensor.async_setup_entry(SimpleNamespace(data={'niba':{'one':co}}),co.entry,entities.extend))
     by_id={e._attr_unique_id:e for e in entities}
@@ -39,6 +41,9 @@ def test_sensor_setup_preserves_energy_ids_and_adds_separate_totals(monkeypatch)
     assert by_id['niba_invoice_forecast'].native_value==18.0
     assert by_id['niba_cost_period_api'].native_value==82.8
     assert by_id['niba_estimated_cost_api'].native_value==116.29
+    assert by_id['niba_last_data_api'].native_value=='2026-12-13'
+    assert by_id['niba_curve_lag_days'].native_value==4
+    assert by_id['niba_curve_lag_days'].extra_state_attributes['desfase_curvas_dias']==4
     for entity in entities:
         entity.native_value
         entity.extra_state_attributes
