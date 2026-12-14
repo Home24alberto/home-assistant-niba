@@ -70,6 +70,13 @@ sensores. Si faltan horas o sus sumas no coinciden con el total diario, se
 interrumpe la valoración; no se rellenan huecos con cero. Los sensores antiguos
 de consumo pueden incluir otras curvas disponibles y muestran su propia fecha.
 
+El resumen del periodo de Niba, el mismo que muestra su aplicación, puede ir
+varios días por delante de las curvas publicadas, porque incluye días aún sin
+curva oficial. Sus sensores de diagnóstico (consumo, importe, estimación y
+último dato del resumen) conservan esa fecha propia, y el sensor de desfase de
+curvas indica cuántos días separan ambas fuentes. El importe del resumen no
+sustituye al cálculo con curvas ni lleva su desglose verificado.
+
 La previsión al cierre es independiente del acumulado. Se estima con las
 observaciones disponibles por tipo de día y solo cuando hay muestra suficiente.
 La factura oficial sigue siendo el importe definitivo. El periodo calculado es

@@ -395,14 +395,32 @@ def bill_attributes(coordinator: NibaCoordinator) -> dict:
     }
 
 
+def curve_lag_days(coordinator: NibaCoordinator) -> int | None:
+    """Days the API summary is ahead of the published daily curves."""
+    summary_date = parse_date(
+        api_consumption(coordinator).get("date_last_data")
+    )
+    curves_date = parse_date(
+        block(coordinator, "daily_diagnostics").get("hasta_fecha")
+    ) or parse_date(consumption(coordinator).get("date_last_data"))
+
+    if summary_date is None or curves_date is None:
+        return None
+
+    return (summary_date - curves_date).days
+
+
 def api_attributes(coordinator: NibaCoordinator) -> dict:
     data = api_consumption(coordinator)
+    diagnostic = block(coordinator, "daily_diagnostics")
 
     return {
         "fuente": "Resumen de consumo de Niba",
         "inicio_periodo": data.get("start_at"),
         "fin_periodo": data.get("end_at"),
         "ultimo_dato_api": data.get("date_last_data"),
+        "curvas_hasta": diagnostic.get("hasta_fecha"),
+        "desfase_curvas_dias": curve_lag_days(coordinator),
         "consumo_api_kwh": number_value(
             data.get("consumption_value")
         ),
@@ -830,6 +848,24 @@ async def async_setup_entry(hass, entry, async_add_entities):
             category=DIAGNOSTIC,
             attributes_fn=api_attributes,
         )
+
+    field(
+        "Niba Último dato resumen",
+        "niba_last_data_api",
+        api_consumption,
+        "date_last_data",
+        category=DIAGNOSTIC,
+        attributes_fn=api_attributes,
+    )
+
+    add(
+        "Niba Desfase curvas",
+        "niba_curve_lag_days",
+        curve_lag_days,
+        unit="días",
+        category=DIAGNOSTIC,
+        attributes_fn=api_attributes,
+    )
 
     add(
         "Niba Consumo medio diario",
