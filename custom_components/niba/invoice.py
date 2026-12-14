@@ -88,11 +88,15 @@ def parse_text(text: str, bill: dict) -> dict:
     vat_base, vat_rate, vat_amount = line(r"\biva\s+" + NUM + r"\s*€\s+" + NUM + r"\s*%\s+" + NUM + r"\s*€")
     tariff["impuesto_electrico"] = str(ie_rate / 100)
     tariff["iva"] = str(vat_rate / 100)
-    # Reject credits/discounts/extra services not represented by this model.
-    for key in ("wallet_surplus", "redeemed_balance", "nm_term_ener_desc"):
-        value = numeric(bill.get(key))
-        if value is not None and abs(value) > .005:
-            raise InvoiceError("factura_con_ajustes_no_compatibles")
+    # Wallet balance is deducted after taxes: it does not change prices or
+    # tax bases, so it must not block tariff validation. Energy discounts
+    # do change the bases and stay unsupported.
+    redeemed = numeric(bill.get("redeemed_balance")) or 0
+    surplus = numeric(bill.get("wallet_surplus")) or 0
+    wallet = D(str(abs(redeemed))) + D(str(abs(surplus)))
+    discount = numeric(bill.get("nm_term_ener_desc"))
+    if discount is not None and abs(discount) > .005:
+        raise InvoiceError("factura_con_ajustes_no_compatibles")
     check = calculate(consumption, exports, int(days), tariff)
     expected = {
         "act_total_consumption": sum(consumption.values()),
@@ -100,7 +104,7 @@ def parse_text(text: str, bill: dict) -> dict:
         "self_consumption_discount": -credit,
         "nm_rental_amount": D(str(check["alquiler_eur"])),
         "nm_amount_ie": ie_amount, "tax_amount": vat_amount,
-        "base_amount": vat_base, "total_amount": D(str(check["total_eur"])),
+        "base_amount": vat_base, "total_amount": D(str(check["total_eur"])) - wallet,
     }
     for key, value in expected.items():
         actual = numeric(bill.get(key))

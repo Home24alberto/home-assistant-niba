@@ -59,9 +59,13 @@ def test_ambiguous_or_unreconciled_rejected(change):
         parse_text(change(TEXT), BILL)
 
 
-def test_other_adjustments_rejected():
+def test_wallet_balance_does_not_block_validation():
+    bill = dict(BILL, redeemed_balance=[5,'EUR'], total_amount=[51.23,'EUR'])
+    assert parse_text(TEXT, bill)['validacion_total_eur'] == 56.23
+
+def test_energy_discount_rejected():
     with pytest.raises(InvoiceError, match='ajustes'):
-        parse_text(TEXT, dict(BILL, redeemed_balance=[5,'EUR']))
+        parse_text(TEXT, dict(BILL, nm_term_ener_desc=[5,'EUR']))
 
 
 def test_cap_is_per_period(tariff):
